@@ -1,0 +1,60 @@
+# ONE-TIME SETUP REQUIRED (do this once before this workflow can run):
+# 1. Go to GitHub repo → Settings → Secrets and variables → Actions
+# 2. Add secret: AWS_ACCESS_KEY_ID     (IAM user access key for the deployment account)
+# 3. Add secret: AWS_SECRET_ACCESS_KEY (IAM user secret key for the deployment account)
+#
+# The IAM user must have AdministratorAccess (or at minimum: CDK, ECS, RDS, EC2, ECR, IAM, S3 permissions).
+# Create the IAM user at: AWS Console → IAM → Users → Create user → Attach AdministratorAccess policy
+# Then generate access keys under: IAM user → Security credentials → Create access key → CLI use case
+
+name: Deploy to AWS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:   # allows manual trigger from GitHub UI
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  deploy:
+    name: CDK Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'corretto'
+          cache: maven
+
+      - name: Set up Node.js (required for CDK CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install CDK CLI
+        run: npm install -g aws-cdk
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: CDK Bootstrap
+        working-directory: infra
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          cdk bootstrap aws://$ACCOUNT_ID/${{ env.AWS_REGION }}
+
+      - name: CDK Deploy
+        working-directory: infra
+        run: cdk deploy --require-approval never --progress events

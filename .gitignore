@@ -1,0 +1,31 @@
+# Maven build output
+target/
+**/target/
+
+# CDK synthesized output — contains AWS account IDs and generated CloudFormation templates
+infra/cdk.out/
+
+# CDK context cache — contains AWS account ID and AZ lookups
+infra/cdk.context.json
+
+# CDK staging
+infra/.cdk.staging/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.class
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files — never commit credentials
+.env
+*.env
+.env.local
+
+# AWS credentials — never commit
+.aws/
+credentials
